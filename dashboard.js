@@ -137,19 +137,6 @@ function statusChip(done, doneLabel, todoLabel){
   return '<li class="trip-chip '+(done?'is-done':'is-todo')+'"><span aria-hidden="true">'+(done?'✓':'○')+'</span> '+(done?doneLabel:todoLabel)+'</li>';
 }
 
-function renderEmptyProfileCTA(el){
-  el.className = "trip-card trip-card-empty";
-  el.innerHTML =
-    '<div class="trip-body">'+
-      '<div class="eyebrow">Personalize seu guia</div>'+
-      '<h3 class="trip-city">Monte um painel só seu</h3>'+
-      '<p class="trip-lead">Conte seu destino e sua situação para adaptarmos:</p>'+
-      '<ul class="trip-adapts"><li>documentos e checklist</li><li>custos e reserva</li><li>imigração e trabalho</li><li>acomodação e orientações</li></ul>'+
-      '<div class="trip-actions"><button class="btn btn-accent trip-edit" type="button">Configurar meu perfil →</button></div>'+
-    '</div>';
-  el.querySelector(".trip-edit").addEventListener("click", function(){ openOnboarding(); });
-}
-
 /* "Ainda não sei": a foto de fundo alterna entre Dublin, Cork e Galway (só a 1ª carrega de início) */
 var tripSlideTimer = null;
 function startPhotoRotation(el, slides){
@@ -173,7 +160,7 @@ function renderPersonalizedHero(){
   if(!el) return;
   clearInterval(tripSlideTimer);
   var p = getProfile(), c = currentCity();
-  if(!p && !c && !ls("tripDate")){ renderEmptyProfileCTA(el); return; }
+  if(isNewVisitor()){ el.innerHTML = ""; return; } /* o convite fica no cartao do topo */
 
   var prog = progressData(), fl = flagState(), days = tripDaysLeft(), tasks = pendingTasks();
   var photo = c ? cityPhoto(c.name) : null;
@@ -242,6 +229,8 @@ function renderNextStepCard(){
   var el = document.getElementById("nextStepWrap");
   if(!el) return;
   el.className = "card next-card";
+  el.hidden = isNewVisitor();
+  if(el.hidden) return;
   /* Texto à esquerda e botões numa coluna própria à direita: os botões ficam sempre no mesmo lugar,
      não importa o tamanho do título ou da descrição da tarefa. */
   function shell(icon, title, detail, actions, after){

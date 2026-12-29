@@ -85,8 +85,13 @@ function escapeHtml(str){
 }
 
 /* ---------- nav ---------- */
-var SCROLL_MODE_MQ = window.matchMedia("(max-width:900px)");
-function isScrollMode(){ return SCROLL_MODE_MQ.matches; }
+var COMPACT_MQ = window.matchMedia("(max-width:900px)");
+function isCompactView(){ return COMPACT_MQ.matches; }
+function sectionEl(id){ return document.getElementById("sec-"+id); }
+function sectionFromHash(){
+  var id = location.hash.replace("#","");
+  return sectionEl(id) ? id : "inicio";
+}
 
 function highlightTab(id){
   var activeBtn = null;
@@ -106,27 +111,25 @@ function highlightTab(id){
   return activeBtn;
 }
 
-function showSection(id){
-  if(isScrollMode()) flushDeferred(); else ensureRendered(id);
-  if(id && id!=="inicio") ls("lastSection", id);
-  else if(id==="inicio") renderContinueCard();
-  if(isScrollMode()){
-    highlightTab(id);
-    var target = document.querySelector('.section[data-sec="'+id+'"]');
-    if(target){
-      /* rolagem instantanea, nao suave: com o conteudo atual (varias secoes
-         somando dezenas de milhares de px), uma rolagem suave em navegador
-         real as vezes para no meio do caminho antes de chegar ao alvo. */
-      scrollSpySuppressed = true;
-      clearTimeout(scrollSpyResumeTimer);
-      target.scrollIntoView({behavior:"auto", block:"start"});
-      scrollSpyResumeTimer = setTimeout(function(){ scrollSpySuppressed = false; }, 120);
-    }
-    return;
+/* No celular o topo ocupa mais de meia tela: ao trocar de aba, a pagina ja abre no conteudo.
+   Em Inicio (e no computador) volta para o topo. */
+function scrollToSectionTop(id){
+  var top = 0;
+  if(isCompactView() && id!=="inicio"){
+    var bar = document.querySelector(".tabbar-wrap");
+    var barOnTop = getComputedStyle(bar).position==="sticky" ? bar.offsetHeight : 0;
+    top = document.getElementById("main-content").getBoundingClientRect().top + window.scrollY - barOnTop;
   }
+  window.scrollTo({top:top, behavior:"instant"});
+}
+function showSection(id, keepScroll){
+  if(!sectionEl(id)) return;
+  ensureRendered(id);
+  if(id!=="inicio") ls("lastSection", id);
+  else renderContinueCard();
   document.querySelectorAll(".section").forEach(function(s){ s.classList.toggle("active", s.dataset.sec===id); });
   highlightTab(id);
-  window.scrollTo({top:0, behavior:"instant" in window ? "instant" : "auto"});
+  if(!keepScroll) scrollToSectionTop(id);
   animateSectionEntrance(id);
 }
 /* navega pra outra secao e, opcionalmente, rola ate um elemento especifico dentro dela */
@@ -136,8 +139,8 @@ function goToSection(sec, elId){
   if(elId){
     setTimeout(function(){
       var el = document.getElementById(elId);
-      if(el) el.scrollIntoView({behavior:"smooth", block:"start"});
-    }, isScrollMode() ? 350 : 60);
+      if(el) el.scrollIntoView({behavior:"instant", block:"start"}); /* suave demorava ~2 s e atrapalhava trocar de aba no caminho */
+    }, 60);
   }
 }
 /* ---------- animações (GSAP, somente versão web) ---------- */
@@ -147,7 +150,7 @@ if(animEnabled) document.documentElement.classList.add("js-anim");
 var hasScrollTrigger = typeof ScrollTrigger !== "undefined";
 if(hasScrollTrigger) gsap.registerPlugin(ScrollTrigger);
 function animateSectionEntrance(id){
-  if(!animEnabled || isScrollMode()) return;
+  if(!animEnabled || isCompactView()) return;
   var section = document.querySelector('.section[data-sec="'+id+'"]');
   if(!section) return;
   var items = section.querySelectorAll(".card, .tablewrap, .rules-card, .tourism-banner, .grid > *, .proscons, .seg, .subtabs, .timeline > .checkitem");
@@ -187,60 +190,12 @@ function animateHeroEntrance(){
 document.querySelectorAll(".tab-btn[data-sec]").forEach(function(b){
   b.addEventListener("click", function(){ history.replaceState(null, "", "#"+b.dataset.sec); showSection(b.dataset.sec); });
 });
-window.addEventListener("hashchange", function(){ showSection(location.hash.replace("#","") || "inicio"); });
+window.addEventListener("hashchange", function(){
+  /* ancoras que nao sao abas (ex.: "Pular para o conteudo") nao trocam de secao */
+  if(!location.hash || sectionEl(location.hash.slice(1))) showSection(sectionFromHash());
+});
 
-/* ---------- rolagem contínua (somente mobile) ---------- */
-var scrollSpyObserver = null;
-/* enquanto uma navegacao por clique esta rolando ate a secao alvo (pode ser uma
-   rolagem longa, atravessando varias secoes), o observer fica suspenso pra nao
-   ficar trocando a aba ativa a cada secao que passa no caminho ("vai e volta"). */
-var scrollSpySuppressed = false;
-var scrollSpyResumeTimer = null;
-window.addEventListener("scroll", function(){
-  if(!scrollSpySuppressed) return;
-  clearTimeout(scrollSpyResumeTimer);
-  scrollSpyResumeTimer = setTimeout(function(){ scrollSpySuppressed = false; }, 120);
-}, {passive:true});
-function enableScrollSpy(){
-  if(scrollSpyObserver) return;
-  scrollSpyObserver = new IntersectionObserver(function(entries){
-    if(scrollSpySuppressed) return;
-    entries.forEach(function(entry){
-      if(entry.isIntersecting){
-        var id = entry.target.dataset.sec;
-        document.querySelectorAll(".tab-btn").forEach(function(b){ b.classList.toggle("active", b.dataset.sec===id); });
-        history.replaceState(null, "", "#"+id);
-        var activeBtn = document.querySelector(".tab-btn.active");
-        if(activeBtn) activeBtn.scrollIntoView({behavior:"smooth", inline:"center", block:"nearest"});
-      }
-    });
-  }, {rootMargin:"-45% 0px -45% 0px", threshold:0});
-  document.querySelectorAll(".section").forEach(function(s){ scrollSpyObserver.observe(s); });
-}
-function disableScrollSpy(){
-  if(scrollSpyObserver){ scrollSpyObserver.disconnect(); scrollSpyObserver = null; }
-}
-function applyScrollMode(){
-  var on = isScrollMode();
-  document.body.classList.toggle("scroll-mode", on);
-  if(on){
-    document.querySelectorAll(".section").forEach(function(s){ s.classList.add("active"); });
-    enableScrollSpy();
-    var id = location.hash.replace("#","") || "inicio";
-    highlightTab(id);
-    if(id !== "inicio"){
-      flushDeferred();
-      var target = document.querySelector('.section[data-sec="'+id+'"]');
-      if(target) target.scrollIntoView({block:"start"});
-    }
-  } else {
-    disableScrollSpy();
-    showSection(location.hash.replace("#","") || "inicio");
-    adjustTabbarOverflow();
-  }
-}
-if(SCROLL_MODE_MQ.addEventListener) SCROLL_MODE_MQ.addEventListener("change", applyScrollMode);
-else SCROLL_MODE_MQ.addListener(applyScrollMode);
+COMPACT_MQ.addEventListener("change", function(){ adjustTabbarOverflow(); });
 
 /* ---------- tab bar: encolhe pra "Mais" quando nao cabe, sem seta de rolagem ---------- */
 var TABBAR_FLEX_IDS = ["tab-roteiro","tab-imigracao","tab-financas","tab-trabalho","tab-ingles","tab-acomodacao","tab-mercado","tab-transporte","tab-grupos"];
@@ -249,7 +204,7 @@ function adjustTabbarOverflow(){
   var moreMenu = document.getElementById("moreMenu");
   var moreBtn = document.getElementById("tabMoreBtn");
   var linksBtn = document.getElementById("tab-links");
-  if(!tabbar || !moreMenu || isScrollMode()) return;
+  if(!tabbar || !moreMenu || isCompactView()) return;
   TABBAR_FLEX_IDS.forEach(function(id){
     var btn = document.getElementById(id);
     if(btn) tabbar.insertBefore(btn, moreBtn);
@@ -319,6 +274,7 @@ window.addEventListener("scroll", function(){
 window.addEventListener("resize", function(){
   if(!document.getElementById("moreMenu").hidden) closeMoreMenu();
 });
+document.getElementById("heroSetup").addEventListener("click", function(){ openOnboarding(); });
 document.getElementById("heroEditDate").addEventListener("click", function(){
   var editor = document.getElementById("heroDateEditor");
   editor.hidden = !editor.hidden;
@@ -330,12 +286,16 @@ function todayISO(){ return new Date().toISOString().slice(0,10); }
 var MONTHS = ["JAN","FEV","MAR","ABR","MAI","JUN","JUL","AGO","SET","OUT","NOV","DEZ"];
 function getTripDate(){ return ls("tripDate") || "2027-03-11"; }
 function setTripDate(v){ ls("tripDate", v); renderHero(); renderDashboard(); }
+/* Visitante que ainda nao informou nada: o cartao do topo e o unico convite para configurar o guia. */
+function isNewVisitor(){ return !getProfile() && !getCity() && !ls("tripDate"); }
 function renderHero(){
   var dstr = ls("tripDate");
   var days = tripDaysLeft();
   var daysEl = document.getElementById("heroDays"), daysLbl = document.getElementById("heroDaysLbl");
   var hasDate = !!(dstr && days!==null);
+  var isNew = isNewVisitor();
   document.getElementById("heroCard").classList.toggle("no-date", !hasDate);
+  document.getElementById("heroCard").classList.toggle("is-new", isNew);
   daysEl.classList.toggle("hero-ask", !hasDate);
   document.getElementById("heroEditDate").textContent = hasDate ? "editar data" : "definir minha data";
   if(hasDate){
@@ -344,8 +304,8 @@ function renderHero(){
     var d = new Date(dstr+"T00:00:00");
     document.getElementById("heroDate").textContent = d.getDate()+" "+MONTHS[d.getMonth()]+" "+d.getFullYear();
   } else {
-    daysEl.textContent = "Quando você viaja?";
-    daysLbl.textContent = "Defina a data e veja a contagem regressiva.";
+    daysEl.textContent = isNew ? "Monte um painel só seu" : "Quando você viaja?";
+    daysLbl.textContent = isNew ? "Responda 5 perguntas rápidas e o guia ajusta documentos, custos e imigração ao seu caso." : "Defina a data e veja a contagem regressiva.";
     document.getElementById("heroDate").textContent = "";
   }
   var city = getCity();
@@ -524,9 +484,19 @@ if(!ls("cookieConsent")) document.getElementById("cookieBar").hidden = false;
 
 /* ---------- profile & city ---------- */
 function getProfile(){ return ls("profile"); }
-function setProfile(p){ ls("profile", p); renderAll(); }
+function setProfile(p){ ls("profile", p); keepInPlace("pickEU", renderAll); }
 function getCity(){ return ls("city"); }
-function setCity(id){ ls("city", id); renderAll(); }
+function setCity(id){ ls("city", id); keepInPlace("citySeg", renderAll); }
+/* Os cartoes do alto de Inicio mudam de altura quando o perfil muda; sem isto,
+   o botao que a pessoa acabou de tocar sai de baixo do dedo. */
+function keepInPlace(elId, fn){
+  var el = document.getElementById(elId), root = document.documentElement;
+  var before = el.getBoundingClientRect().top;
+  root.style.overflowAnchor = "none";
+  fn();
+  window.scrollBy({top: el.getBoundingClientRect().top - before, behavior:"instant"});
+  requestAnimationFrame(function(){ root.style.overflowAnchor = ""; });
+}
 
 var CITIES = [
   {id:"dublin", name:"Dublin", tag:"A capital, o maior mercado", rent:"€800–1.100/mês", jobs:"Maior mercado do país", schools:"Maior oferta de cursos", transit:"Ônibus, Luas e DART",
@@ -677,23 +647,18 @@ function closeOnboarding(){
     ls("hasFlight", document.getElementById("onbFlight").checked);
     ls("hasAccommodation", document.getElementById("onbAccommodation").checked);
     ls("hasSchool", document.getElementById("onbSchool").checked);
-    ls("onboardingDone", true);
     syncFlagsToPlan(prevFlags, {flight: !!document.getElementById("onbFlight").checked, stay: !!document.getElementById("onbAccommodation").checked, school: !!document.getElementById("onbSchool").checked}, getCity());
     closeOnboarding();
     renderAll();
     celebrateProfileSaved();
   }
-  function skipOnboarding(){
-    ls("onboardingDone", true);
-    closeOnboarding();
-  }
   document.getElementById("onbSave").addEventListener("click", saveOnboarding);
-  document.getElementById("onbSkip").addEventListener("click", skipOnboarding);
+  document.getElementById("onbSkip").addEventListener("click", closeOnboarding);
   document.getElementById("onboardingModal").addEventListener("click", function(e){
-    if(e.target.id==="onboardingModal") skipOnboarding();
+    if(e.target.id==="onboardingModal") closeOnboarding();
   });
   document.addEventListener("keydown", function(e){
-    if(e.key==="Escape" && !document.getElementById("onboardingModal").hidden) skipOnboarding();
+    if(e.key==="Escape" && !document.getElementById("onboardingModal").hidden) closeOnboarding();
   });
 })();
 
@@ -1426,7 +1391,7 @@ var GLOSSARIO_TERMS = [
   {t:"Pharmacy", cat:"saude", tags:["Saúde"], d:"Farmácia — resolve muita coisa do dia a dia sem precisar de consulta."},
   {t:"Prescription", cat:"saude", tags:["Saúde"], d:"Receita médica, necessária para alguns medicamentos."},
   {t:"Medical Card", cat:"saude", tags:["Saúde","Dinheiro"], d:"Cartão de acesso gratuito ou com custo reduzido ao sistema público de saúde, sujeito a critérios de renda."},
-  {t:"EHIC", cat:"saude", tags:["Saúde"], d:"Cartão europeu de seguro-saúde, disponível para cidadãos UE/EEE."},
+  {t:"EHIC", cat:"saude", tags:["Saúde"], d:"Cartão europeu de seguro-saúde para estadias temporárias. É emitido pelo país da UE/EEE onde você é segurado no sistema público. Só ter o passaporte europeu não dá direito a ele."},
   {t:"Grand", cat:"cotidiano", tags:["Cultura"], d:"\"Tudo bem/ok\" — não \"grandioso\", como o cognato sugere."},
   {t:"Cheers", cat:"cotidiano", tags:["Cultura"], d:"Além de brinde, funciona como \"valeu\" ou \"até mais\" no dia a dia."},
   {t:"Craic", cat:"cotidiano", tags:["Cultura"], d:"\"O clima\"/\"a diversão\" de um lugar ou momento — \"what's the craic?\" equivale a \"e aí, novidade?\"."},
@@ -3154,7 +3119,7 @@ var MONEY_TIPS = [
   {title:"Quanto levar em espécie", note:"Leve o equivalente a cerca de € 200 a € 300 em notas pequenas (€ 5, € 10, € 20) para os primeiros dias. Evite notas de € 100 ou € 200, porque muitos lugares pequenos não aceitam. O resto pode ficar no cartão e ser sacado em caixas eletrônicos, que costumam ter câmbio melhor que casas de câmbio de aeroporto."},
   {title:"Declaração alfandegária", note:"Se entrar ou sair da UE por um aeroporto irlandês carregando € 10.000 ou mais em espécie, é obrigatório declarar à alfândega. Abaixo desse valor não há restrição nem necessidade de declarar."},
   {title:"Avise seu banco brasileiro", note:"Notifique seu banco e a bandeira do cartão sobre a viagem antes de embarcar, para evitar bloqueio por 'compra suspeita' assim que usar o cartão na Irlanda."},
-  {title:"Conta digital antes de chegar", note:"Abrir uma conta Revolut ou N26 ainda no Brasil (não exige PPSN) facilita muito. O salário já pode cair nela assim que você conseguir emprego, sem esperar a abertura de uma conta em banco tradicional."},
+  {title:"Conta digital logo que chegar", note:"Uma conta digital pode receber o salário sem esperar a abertura em um banco tradicional. A N26 só aceita quem já mora em um dos países atendidos, e o Brasil não está na lista: abra depois de ter endereço na Irlanda. A Revolut atende moradores do Brasil, mas a conta segue o país onde você mora. Antes de viajar, pergunte no app o que muda quando você se mudar."},
   {title:"Comprovação financeira do visto ≠ dinheiro do dia a dia", note:"O valor exigido para comprovar recursos no visto/IRP (ver aba Imigração) é sobre saldo disponível em conta, não sobre quanto você vai gastar por mês. São coisas diferentes, então não misture as duas no planejamento."}
 ];
 function renderMoneyTips(){
@@ -3466,8 +3431,8 @@ var LINKS = [
   {group:"Estudo & escola", icon:"book", label:"Education in Ireland", url:"https://www.educationinireland.com", desc:"Site oficial do governo para quem vai estudar na Irlanda"},
   {group:"Estudo & escola", icon:"book", label:"QQI", url:"https://www.qqi.ie", desc:"Órgão oficial de qualidade e acreditação de ensino na Irlanda"},
   {group:"Estudo & escola", icon:"book", label:"ICOS", url:"https://www.internationalstudents.ie", desc:"Conselho irlandês de apoio a estudantes internacionais — guias e orientação"},
-  {group:"Bancos & dinheiro", icon:"wallet", label:"Revolut", url:"https://www.revolut.com", desc:"Conta digital com IBAN irlandês — dá pra abrir antes mesmo de chegar, sem PPSN"},
-  {group:"Bancos & dinheiro", icon:"wallet", label:"N26", url:"https://n26.com", desc:"Alternativa de conta digital europeia, sem PPSN necessário"},
+  {group:"Bancos & dinheiro", icon:"wallet", label:"Revolut", url:"https://www.revolut.com", desc:"Conta digital com IBAN irlandês para quem mora na Irlanda, sem PPSN"},
+  {group:"Bancos & dinheiro", icon:"wallet", label:"N26", url:"https://n26.com", desc:"Conta digital europeia, sem PPSN. Só para quem já mora em um país atendido"},
   {group:"Bancos & dinheiro", icon:"wallet", label:"Wise", url:"https://wise.com", desc:"Transferência internacional e câmbio com taxas melhores que banco tradicional"},
   {group:"Celular & chip", icon:"phone", label:"Three Ireland", url:"https://www.three.ie", desc:"Uma das operadoras com melhor cobertura 4G/5G no país"},
   {group:"Celular & chip", icon:"phone", label:"Vodafone Ireland", url:"https://www.vodafone.ie", desc:"Rede extensa, boa cobertura mesmo fora dos grandes centros"},
@@ -3933,12 +3898,6 @@ function syncTabbarHeight(){
 window.addEventListener("resize", syncTabbarHeight);
 function init(){
   ensureSchemaVersion();
-  /* Quem ja usava o site antes do onboarding existir (ja tem perfil/cidade
-     configurados pela aba Perfil & cidade) nao precisa ver o onboarding. */
-  if(!ls("onboardingDone")){
-    if(getProfile() || getCity()) ls("onboardingDone", true);
-    else openOnboarding();
-  }
   /* etapa 1: o que aparece no primeiro quadro */
   renderNationalRules();
   injectFaqSchema();
@@ -3966,14 +3925,15 @@ function init(){
     renderChecklist();
     renderPlanRoadmap();
   });
-  applyScrollMode();
+  showSection(sectionFromHash(), !location.hash || sectionFromHash()==="inicio");
+  adjustTabbarOverflow();
   syncTabbarHeight();
   fetchLiveCotacao();
-  if(!isScrollMode()) animateHeroEntrance();
+  if(!isCompactView()) animateHeroEntrance();
   scheduleDeferred();
 }
 /* No celular, deixa o navegador pintar o topo (e registrar o LCP) antes de montar o resto. */
-if(isScrollMode()){ renderHero(); requestAnimationFrame(function(){ setTimeout(init, 0); }); }
+if(isCompactView()){ renderHero(); requestAnimationFrame(function(){ setTimeout(init, 0); }); }
 else init();
 if("serviceWorker" in navigator){
   window.addEventListener("load", function(){
