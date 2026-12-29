@@ -170,7 +170,7 @@ function renderStayFin(){
 }
 
 /* ---------- Transporte ---------- */
-/* Tarifas de Dublin (Zona 1) de 2026 e tetos por cartão: veja LEAP_RATES em modulos.js. */
+/* Tarifas de Dublin (Zona 1) de 2027 e tetos por cartão: veja LEAP_RATES em modulos.js. */
 var LEAP_LABEL = {adult:"Adult Leap Card", young:"Young Adult Leap Card", student:"Student Leap Card"};
 function transportPlan(){ return Object.assign({days:5, trips:2}, ls("transportPlan")||{}); }
 function transportMonthly(p, rate){
@@ -187,7 +187,7 @@ function renderTransportFin(){
     return;
   }
   if(!rate){
-    wrap.innerHTML = '<div class="card"><div class="empty">'+(rec==="visitor" ? 'O Visitor Card é para poucos dias e tem preço fixo (€8, €18 ou €24), então não há estimativa mensal. Se a sua estadia passar de uma semana, refaça as perguntas.' : 'Para menores de 19 anos a tarifa é reduzida (€0,65 no 90 minutos), mas o teto de gasto não consta aqui. Confira no aplicativo Leap Card.')+'</div></div>';
+    wrap.innerHTML = '<div class="card"><div class="empty">'+(rec==="visitor" ? 'O Visitor Card é para poucos dias e tem preço fixo, então não há estimativa mensal. Se a sua estadia passar de uma semana, refaça as perguntas.' : 'Para menores de 19 anos a tarifa é reduzida (€0,75 no 90 minutos), com teto de €2,25 por dia e €9,00 por semana. Confira no aplicativo Leap Card.')+'</div></div>';
     return;
   }
   var p = transportPlan(), monthly = eurRound(transportMonthly(p, rate)), cur = getBudget().transport, o = overrideNow(7);
@@ -199,7 +199,7 @@ function renderTransportFin(){
     pre:pre, big:fmtEur(monthly), bigCap:'por mês com o '+LEAP_LABEL[rec]+brlSub(monthly),
     now:nowLine(cur, " por mês", "transport"),
     btn:'Usar '+fmtEur(monthly)+' em Finanças', disabled:Math.abs(cur-monthly)<0.5 && Math.abs(o.v-monthly)<0.5,
-    touch:'Cálculo com as tarifas de 2026 em Dublin (Zona 1): €'+rate.fare.toFixed(2).replace(".",",")+' por viagem e teto de €'+rate.day.toFixed(2).replace(".",",")+' por dia e €'+rate.week.toFixed(2).replace(".",",")+' por semana. Em janeiro de 2027 as tarifas sobem em média 15%. Muda o <b>Transporte</b> do orçamento mensal e do primeiro mês.'
+    touch:'Cálculo com as tarifas de 2027 em Dublin (Zona 1): €'+rate.fare.toFixed(2).replace(".",",")+' por viagem e teto de €'+rate.day.toFixed(2).replace(".",",")+' por dia e €'+rate.week.toFixed(2).replace(".",",")+' por semana. Muda o <b>Transporte</b> do orçamento mensal e do primeiro mês.'
   })+'</div>';
   function save(){
     ls("transportPlan", {days:parseInt(document.getElementById("trDays").value,10), trips:parseInt(document.getElementById("trTrips").value,10)});

@@ -1,4 +1,4 @@
-var LAST_UPDATED = "21/09/2026";
+var LAST_UPDATED = "28/12/2026";
 var LS = "ie_guide_";
 function ls(key, val){
   if(val===undefined){ try{ var v = localStorage.getItem(LS+key); return v===null?null:JSON.parse(v); }catch(e){ return null; } }
@@ -376,9 +376,18 @@ document.getElementById("resetModalConfirm").addEventListener("click", function(
 });
 
 /* ---------- backup: exportar / importar / versionamento de schema ---------- */
-var STORAGE_VERSION = 1;
+var STORAGE_VERSION = 2;
 /* Migracoes futuras: MIGRATIONS[2] = function(data){ ...ajusta 'data' de v1 para v2...; return data; } */
 var MIGRATIONS = {};
+/* v2 (jan/2027): quem tinha salvo os valores padrao de 2026 (salario minimo e
+   transporte) passa para os de 2027. Valores digitados pela pessoa ficam. */
+MIGRATIONS[2] = function(data){
+  if(data.budget){
+    if(data.budget.wage === 14.15) data.budget.wage = 14.94;
+    if(data.budget.transport === 80) data.budget.transport = 92;
+  }
+  return data;
+};
 function runMigrations(data, fromVersion){
   var v = fromVersion || 1;
   while(v < STORAGE_VERSION){
@@ -388,7 +397,12 @@ function runMigrations(data, fromVersion){
   return data;
 }
 function ensureSchemaVersion(){
-  if(ls("schemaVersion") == null) ls("schemaVersion", STORAGE_VERSION);
+  var from = ls("schemaVersion") || 1;
+  if(from < STORAGE_VERSION){
+    var saved = ls("budget");
+    if(saved) ls("budget", runMigrations({budget:saved}, from).budget);
+    ls("schemaVersion", STORAGE_VERSION);
+  }
 }
 function exportBackupData(){
   var data = {};
@@ -532,7 +546,7 @@ var NATIONAL_RULES = [
   "Estudante com Stamp 2 pode trabalhar até 20 horas por semana durante o período letivo.",
   "Em períodos oficiais de férias escolares, pode trabalhar até 40 horas semanais.",
   "O objetivo principal da permissão de estudante deve ser o estudo, não o trabalho.",
-  "Salário mínimo nacional para 20 anos ou mais: €14,15/hora em 2026 (previsão de €14,94 a partir de jan/2027).",
+  "Salário mínimo nacional para 20 anos ou mais: €14,94/hora a partir de 1º de janeiro de 2027 (em 2026 era €14,15).",
   "Estudantes não-UE precisam comprovar recursos financeiros — €6.665 para cursos de inglês de até 8 meses.",
   "Cursos de inglês têm limite de permanência no percurso de estudante — confirme sempre o prazo vigente no site oficial.",
   "Ao alugar, verifique se o contrato é uma tenancy ou licence — os direitos e proteções mudam.",
@@ -886,12 +900,12 @@ var F_FIN = "https://www.irishimmigration.ie/coming-to-study-in-ireland/what-are
 var VISTOS = [
   {title:"Entrada na Irlanda para brasileiros", eu:false, body:"O Brasil está na lista de países cujos cidadãos <strong>não precisam de visto</strong> para entrar na Irlanda, inclusive para estudar. Você embarca sem visto e, na chegada, um oficial de imigração decide a sua permissão. Para curso de inglês em programa elegível, ela pode ser concedida por até <strong>8 meses</strong> (Stamp 2), a critério do oficial. Tenha à mão o comprovante de matrícula e de pagamento do curso, a comprovação financeira e o seguro-saúde (veja os cartões abaixo). Depois da chegada, faça o registro (IRP). <strong>Outras nacionalidades</strong> podem precisar de visto de estudo (tipo D) antes de viajar: confira o seu passaporte na lista oficial. As regras mudam, então reconfirme no site oficial antes de comprar a passagem.", sourceUrl:F_CITINFO_VISA, verifiedAt:"2026-09-21"},
   {title:"Stamp 2", eu:false, body:"Permissão de estudante para cursos elegíveis, incluindo inglês (hoje, em programa da lista ILEP; veja o cartão sobre o TrustEd Ireland) e ensino superior. A elegibilidade do curso e as condições da permissão precisam ser verificadas antes da matrícula. Não se aplica a cidadãos europeus, que têm liberdade de movimento.", sourceUrl:F_FAQ, verifiedAt:VISTOS_VERIFIED_AT},
-  {title:"ILEP e TrustEd Ireland: o que muda", eu:false, body:"Hoje, o curso de inglês precisa constar na lista <strong>ILEP</strong> (Interim List of Eligible Programmes), do ISD, para dar base à permissão de estudante. O ILEP é uma lista provisória e vai ser substituída pela lista de escolas autorizadas do <strong>TrustEd Ireland</strong>, o selo de qualidade gerido pela QQI. Em 05/08/2026 a QQI anunciou as cinco primeiras escolas de inglês autorizadas. O ILEP continua em vigor até a QQI divulgar as decisões da segunda rodada, previstas para o fim de 2026. Depois disso, só escolas com a autorização TrustEd podem receber estudantes de fora da UE/EEE/Suíça. <strong>Se você embarca em 2027</strong>, pergunte à escola, antes de pagar, se ela tem o selo TrustEd Ireland e confira a lista vigente no site do ISD. Não presuma que uma escola que hoje está no ILEP continuará valendo.", sourceUrl:F_QQI_TRUSTED, verifiedAt:"2026-09-21"},
+  {title:"ILEP e TrustEd Ireland: o que muda", eu:false, body:"Hoje, o curso de inglês precisa constar na lista <strong>ILEP</strong> (Interim List of Eligible Programmes), do ISD, para dar base à permissão de estudante. O ILEP é uma lista provisória e vai ser substituída pela lista de escolas autorizadas do <strong>TrustEd Ireland</strong>, o selo de qualidade gerido pela QQI. Até agora são cinco escolas de inglês autorizadas: Emerald Cultural Institute, International House Dublin e Liffey College (Dublin), Patrick's English Academy (Cork) e Bridge Mills (Galway). O ILEP continua em vigor até a QQI divulgar as decisões da segunda rodada, prometidas para o fim de 2026. Em 28/12/2026 ainda não encontramos esse anúncio. Depois disso, só escolas com a autorização TrustEd podem receber estudantes de fora da UE/EEE/Suíça. <strong>Se você embarca em 2027</strong>, pergunte à escola, antes de pagar, se ela tem o selo TrustEd Ireland e confira a lista vigente no site do ISD. Não presuma que uma escola que hoje está no ILEP continuará valendo.", sourceUrl:F_QQI_TRUSTED, verifiedAt:"2026-12-28"},
   {title:"IRP: primeiro registro depois da chegada", eu:false, body:"Desde <strong>13/01/2025</strong>, o primeiro registro de residência de toda a República da Irlanda (não só Dublin) é feito pelo ISD em <strong>Burgh Quay, Dublin</strong>. Agende pelo canal oficial (conta no Digital Contact Centre) assim que chegar — não há prazo garantido para vaga. Agendar é gratuito; a taxa de registro do cartão pode ser de <strong>€300</strong>, paga só com cartão. Leve passaporte, formulário de endereço, carta da escola com matrícula e mensalidade paga, comprovação financeira e seguro-saúde.", sourceUrl:F_IRP, verifiedAt:VISTOS_VERIFIED_AT},
   {title:"Seguro-saúde exigido", eu:false, body:"Estudantes não europeus devem apresentar seguro médico privado adequado às condições da permissão — normalmente cobertura mínima de <strong>€25.000 para acidente e €25.000 para doença</strong>, válida por todo o período. Confira cobertura, exclusões e documentos aceitos com o ISD antes de contratar; seguro de viagem e seguro médico não são automaticamente equivalentes.", sourceUrl:F_FAQ, verifiedAt:VISTOS_VERIFIED_AT},
   {title:"Comprovação financeira", eu:false, body:"Para estudantes dispensados de visto de entrada, o valor oficial exigido pelo ISD é de <strong>€6.665</strong> para permanências de até oito meses — esse é o total que precisa estar disponível na conta que você vai apresentar à imigração (o cálculo é €833/mês × 8, mas o que importa é ter esse saldo completo na conta, não um fluxo mensal). Acima de oito meses, o valor sobe para <strong>€10.000 por ano acadêmico</strong>. Para quem precisa de visto, a comprovação ocorre no próprio pedido do visto, conforme as regras da categoria. O extrato não deve ter mais de 90 dias, e depósitos grandes recentes sem explicação podem levantar suspeita. O mínimo migratório não substitui um orçamento pessoal e não deve depender de conseguir emprego.", sourceUrl:F_FIN, verifiedAt:VISTOS_VERIFIED_AT},
   {title:"Limite de horas de trabalho", eu:false, body:"Com Stamp 2: até <strong>20 horas semanais</strong> no período regular, e até <strong>40 horas semanais</strong> durante os períodos de férias padronizados — <strong>junho a setembro (inclusive)</strong> e de <strong>15 de dezembro a 15 de janeiro</strong>. Férias individuais da escola fora dessas datas não liberam automaticamente as 40 horas.", sourceUrl:F_FAQ, verifiedAt:VISTOS_VERIFIED_AT},
-  {title:"Na prática: sobreviver com 20h", eu:false, body:"20h/semana no salário mínimo dá pouco mais de €1.100–1.200/mês líquidos — apertado nas cidades mais caras, ainda mais em Dublin. É comum ver intercambista trabalhando além do limite oficial pra fechar a conta, mas isso é uma violação da permissão de estudo: o risco real é perder o Stamp 2/IRP e complicar pedidos migratórios futuros (inclusive em outros países). Se for pra fechar as contas, priorize aumentar horas nos períodos de férias liberadas (40h) e ajustar o orçamento antes de contar com horas extras informais."},
+  {title:"Na prática: sobreviver com 20h", eu:false, body:"20h/semana no salário mínimo de 2027 dá cerca de €1.280/mês líquidos — apertado nas cidades mais caras, ainda mais em Dublin. É comum ver intercambista trabalhando além do limite oficial pra fechar a conta, mas isso é uma violação da permissão de estudo: o risco real é perder o Stamp 2/IRP e complicar pedidos migratórios futuros (inclusive em outros países). Se for pra fechar as contas, priorize aumentar horas nos períodos de férias liberadas (40h) e ajustar o orçamento antes de contar com horas extras informais."},
   {title:"Renovação e continuidade dos estudos", eu:false, body:"Cursos de inglês têm teto de <strong>2 anos cumulativos</strong> (até 3 matrículas de 8 meses). Para renovar: matricule-se num curso de nível superior de pelo menos 25 semanas, comprove frequência mínima de 15h/semana no curso anterior, tenha frequentado pelo menos 85% das aulas, e apresente resultado do exame de fim de curso. Planeje a renovação antes do vencimento — não presuma que um curso noturno ou parcial mantém a mesma permissão.", sourceUrl:F_FAQ, verifiedAt:VISTOS_VERIFIED_AT},
   {title:"Para cidadãos europeus", eu:true, body:"Como cidadão da UE/EEE/Suíço, você não precisa de visto, Stamp 2, IRP nem Employment Permit, e não há limite de horas ligado ao curso. O foco vai para documentação prática, PPSN, moradia, saúde e adaptação."}
 ];
@@ -899,8 +913,8 @@ var TRABALHO = [
   {title:"PPS Number (PPSN)", body:"Identificação fiscal e de serviços na Irlanda. Peça depois de chegar, com uma justificativa clara (ex.: proposta de emprego). Agende pelo MyWelfare.ie e leve identidade, comprovante de endereço e a justificativa.", sourceUrl:"https://www.mywelfare.ie", verifiedAt:VISTOS_VERIFIED_AT},
   {title:"MyGovID", body:"Conta verificada do governo irlandês, necessária para usar o Revenue myAccount completo, o MyWelfare e boa parte dos serviços públicos online. Depois de ter o PPSN, crie uma conta básica (nível 1) em mygovid.ie; para acessar mais serviços, faça a verificação nível 2 (por vídeo-chamada ou correspondência).", sourceUrl:"https://www.mygovid.ie", verifiedAt:VISTOS_VERIFIED_AT},
   {title:"Revenue &amp; myAccount", body:"Registre o primeiro emprego o quanto antes no Revenue (myAccount) para evitar o 'Emergency Tax' — imposto temporário mais alto cobrado até você ser regularizado.", sourceUrl:"https://www.revenue.ie", verifiedAt:VISTOS_VERIFIED_AT},
-  {title:"Salário mínimo nacional (2026)", body:"Desde 1º de janeiro de 2026: <strong>€14,15/hora</strong> a partir de 20 anos; €12,74 aos 19 anos; €11,32 aos 18 anos; €9,91 para menores de 18. Há previsão de reajuste para €14,94/hora a partir de janeiro de 2027 — confirme o valor vigente antes de assinar contrato. Quem trabalha em limpeza terceirizada (contract cleaning) tem piso setorial maior: €14,80/hora a partir de 20 anos, €13,32 aos 19, €11,84 aos 18 e €10,36 para menores de 18.", sourceUrl:"https://www.workplacerelations.ie", verifiedAt:VISTOS_VERIFIED_AT},
-  {title:"Direitos trabalhistas básicos", body:"Contrato/termo de emprego por escrito logo no início (essenciais em até 5 dias, o restante em até 1 mês), recibo de pagamento (payslip) a cada pagamento, pausas durante o expediente e período mínimo de férias remuneradas proporcional. Jornada média máxima geral de 48h/semana; intervalo de 15 min após mais de 4h30 trabalhadas e de 30 min (total) após mais de 6h. A Irlanda tem 10 feriados públicos e, desde 2026, 5 dias de sick leave pagos por ano após 13 semanas de casa. Gorjeta não pode ser usada para completar o salário mínimo contratual. Guarde contratos, escalas e payslips.", sourceUrl:"https://www.workplacerelations.ie", verifiedAt:VISTOS_VERIFIED_AT},
+  {title:"Salário mínimo nacional (2027)", body:"A partir de 1º de janeiro de 2027: <strong>€14,94/hora</strong> a partir de 20 anos; €13,45 aos 19 anos; €11,95 aos 18 anos; €10,46 para menores de 18. Em 2026 era €14,15. Quem trabalha em limpeza terceirizada (contract cleaning) tem piso setorial próprio. O de 2026 era €14,80/hora, abaixo do novo mínimo, e nenhum empregador pode pagar menos que o mínimo nacional. Há uma proposta de €15,40 para 2027, que ainda não vimos confirmada.", sourceUrl:"https://www.gov.ie/en/department-of-enterprise-tourism-and-employment/publications/national-minimum-wage-increase-on-1-january/", verifiedAt:"2026-12-28"},
+  {title:"Direitos trabalhistas básicos", body:"Contrato/termo de emprego por escrito logo no início (essenciais em até 5 dias, o restante em até 1 mês), recibo de pagamento (payslip) a cada pagamento, pausas durante o expediente e período mínimo de férias remuneradas proporcional. Jornada média máxima geral de 48h/semana; intervalo de 15 min após mais de 4h30 trabalhadas e de 30 min (total) após mais de 6h. A Irlanda tem 10 feriados públicos e 5 dias de sick leave pagos por ano após 13 semanas de casa. Gorjeta não pode ser usada para completar o salário mínimo contratual. Guarde contratos, escalas e payslips.", sourceUrl:"https://www.workplacerelations.ie", verifiedAt:VISTOS_VERIFIED_AT},
   {title:"Golpes em vagas de emprego", body:"Nunca pague para \"garantir\" uma vaga. Confirme o domínio do e-mail e candidate-se sempre pelo portal oficial da empresa. Desconfie de entrevista feita só por mensagem, pedido de criptomoeda/gift card ou de compra antecipada de equipamento. Uma agência legítima informa o empregador, o local e a forma de pagamento — o candidato normalmente não paga taxa à agência por uma vaga. Nunca entregue o passaporte original a empregador ou agência."}
 ];
 var CURSO_REGRAS = [
@@ -917,8 +931,8 @@ var SCHOOLS_SEED = {
     {name:"Englishour", rating:4.8, reviews:148, morning:145, afternoon:130, evening:40, note:"Excelente após conseguir emprego: noturno enxuto e barato. englishour.ie"},
     {name:"Your English Language School", rating:4.9, reviews:169, morning:220, afternoon:220, evening:41.25, note:"Turmas noturnas pequenas; boa opção part-time. yourenglish.ie"},
     {name:"Atlas Language School", rating:4.7, reviews:813, morning:300, afternoon:null, evening:null, note:"Estrutura e programa social fortes; preço mais alto. atlaslanguageschool.com"},
-    {name:"International House Dublin", rating:4.4, reviews:442, morning:170, afternoon:null, evening:null, note:"Boa opção para inglês profissional; peça cotação real. ihdublin.com"},
-    {name:"Emerald Cultural Institute", rating:4.3, reviews:101, morning:375, afternoon:null, evening:null, note:"Turmas menores e apoio acadêmico forte; custo alto. eci.ie"},
+    {name:"International House Dublin", rating:4.4, reviews:442, morning:170, afternoon:null, evening:null, note:"Autorizada TrustEd Ireland (ago/2026). Boa opção para inglês profissional; peça cotação real. ihdublin.com"},
+    {name:"Emerald Cultural Institute", rating:4.3, reviews:101, morning:375, afternoon:null, evening:null, note:"Autorizada TrustEd Ireland (ago/2026). Turmas menores e apoio acadêmico forte; custo alto. eci.ie"},
     {name:"ISI Dublin", rating:null, reviews:null, morning:230, afternoon:195, evening:null, note:"Semi-intensivo €310/sem, intensivo €390/sem. Jobs Club e apoio de carreira, 4 prêmios StudyTravel Star. 39 Parnell Square West, Dublin 1. studyinireland.ie"},
     {name:"ISE — International School of English", rating:null, reviews:null, morning:150, afternoon:null, evening:null, note:"Semi-intensivo 20h €200/sem, intensivo 30h €250/sem. Jobs Club e orientação de emprego. 26 Harcourt St / 66 Camden St Lower, Dublin 2. iseireland.ie"},
     {name:"Apollo Language Centre", rating:null, reviews:null, morning:295, afternoon:null, evening:null, note:"25h (Plus) sob consulta. Turma máx. 15, lição de 60 min, sem suplemento de verão. 5 Lad Lane, Dublin 2. apollolanguagecentre.com"},
@@ -937,7 +951,7 @@ var SCHOOLS_SEED = {
   galway: [
     {name:"Atlantic Language Galway", rating:null, reviews:null, morning:400, afternoon:null, evening:null, note:"15h/semana (20 aulas). Fairgreen House, Fairgreen Road. atlanticlanguage.com"},
     {name:"Galway Cultural Institute (GCI)", rating:null, reviews:null, morning:290, afternoon:220, evening:null, note:"Curso estendido de 26 aulas: €360/sem. Preços caem após 12 sem. Matrícula €70 + material €75. gci.ie"},
-    {name:"Bridge Mills Galway (IH Galway)", rating:null, reviews:null, morning:225, afternoon:null, evening:null, note:"EG30 (sazonal, abr-set) €305/sem. Passou a integrar a rede International House em 2025. The Bridge Mills, Galway. galwaylanguage.com"},
+    {name:"Bridge Mills Galway (IH Galway)", rating:null, reviews:null, morning:225, afternoon:null, evening:null, note:"Autorizada TrustEd Ireland (ago/2026). EG30 (sazonal, abr-set) €305/sem. Passou a integrar a rede International House em 2025. The Bridge Mills, Galway. galwaylanguage.com"},
     {name:"Corrib English", rating:null, reviews:null, morning:null, afternoon:null, evening:null, note:"Preço sob consulta. Turmas de até 8 alunos, part-time — boa opção para residente/cidadão UE. Merchant's Road, Galway city centre. corribenglish.com"},
     {name:"Galway English Academy", rating:null, reviews:null, morning:200, afternoon:null, evening:null, note:"Intensivo 30h a partir de €375/sem. Turma máx. 8, materiais inclusos, sem matrícula. Galway city centre. galwayenglishacademy.com"},
     {name:"University of Galway — English Language Centre", rating:null, reviews:null, morning:null, afternoon:null, evening:null, note:"Pre-sessional acadêmico, preço sob consulta. Unidade oficial da universidade, autorizada TrustEd Ireland. Campus Newcastle. universityofgalway.ie/englishlanguage"}
@@ -1641,7 +1655,7 @@ var MITOS_VERDADES = [
   {cat:"clima", tags:["Cultura"], cls:"verdade", q:"Pode chover e fazer sol no mesmo dia?", a:"Sim, e é bem comum."},
   {cat:"clima", tags:["Cultura"], cls:"mito", q:"A Irlanda tem inverno extremo como o Canadá?", a:"Não, o inverno é frio e chuvoso, mas moderado."},
   {cat:"clima", tags:["Cultura"], cls:"depende", q:"Guarda-chuva sempre resolve?", a:"Com vento forte, pode virar do avesso — jaqueta impermeável ajuda nesses dias."},
-  {cat:"dinheiro", tags:["Dinheiro"], cls:"mito", q:"Se eu ganhar €14,15/h vou receber €14,15 líquidos?", a:"Não, tem desconto de imposto e PRSI.", sec:"financas"},
+  {cat:"dinheiro", tags:["Dinheiro"], cls:"mito", q:"Se eu ganhar €14,94/h vou receber €14,94 líquidos?", a:"Não, tem desconto de imposto e PRSI.", sec:"financas"},
   {cat:"dinheiro", tags:["Dinheiro"], cls:"mito", q:"Preciso andar com muito dinheiro em espécie?", a:"Não, cartão e aproximação resolvem a maioria das situações."},
   {cat:"dinheiro", tags:["Dinheiro"], cls:"mito", q:"Cartão e pagamento por aproximação são pouco usados?", a:"Pelo contrário, são o padrão no dia a dia."},
   {cat:"dinheiro", tags:["Dinheiro"], cls:"mito", q:"Revolut é obrigatório para morar na Irlanda?", a:"Não, é só uma opção prática — não uma exigência."},
@@ -2696,7 +2710,8 @@ function renderMoradia(){
     '<tr><td class="num" data-label="Faixa mensal">€600–750</td><td data-label="Interpretação">Pode aparecer, mas exige mais flexibilidade.</td></tr>'+
     '<tr><td class="num" data-label="Faixa mensal">€800–1.100</td><td data-label="Interpretação">Faixa de planejamento mais realista.</td></tr>'+
     '<tr><td class="num" data-label="Faixa mensal">€1.100–1.200+</td><td data-label="Interpretação">Mais opções e margem de segurança.</td></tr>'+
-    '</tbody></table></div></div>';
+    '</tbody></table></div>'+
+    '<p class="source-note" style="margin-top:10px;">O mercado segue subindo: no 3º trimestre de 2026, os aluguéis anunciados no Daft.ie estavam 6,3% mais altos que um ano antes em Dublin, 11,3% em Cork e cerca de 10% em Galway. Esses números são de imóveis inteiros, não de quartos. <a href="https://www.irishtimes.com/business/2026/11/17/rate-of-rent-hikes-slows-in-third-quarter-to-level-not-seen-in-six-years/" target="_blank" rel="noopener">Fonte: Irish Times, 17/11/2026 ↗</a></p></div>';
 }
 var TRANSPORT_APPS = [
   {name:"TFI Live", iconUrl:"https://www.transportforireland.ie/", desc:"App oficial nacional com horários em tempo real de ônibus, Luas, DART e trens — rotas, partidas e paradas próximas. Baixe pela loja de apps do seu celular (o site oficial tem bloqueado o acesso por navegador em alguns casos)."},
@@ -2718,15 +2733,17 @@ function renderTransportApps(){
   }).join("");
 }
 var TRANSPORT_VERIFIED_AT = "2026-09-11";
+/* Tarifas de 2027 (NTA Fares Determination 2026), conferidas separadamente do resto da aba. */
+var FARES_VERIFIED_AT = "2026-12-28";
 var LEAP_CARDS = [
   {id:"adult", label:"Adult Leap Card", who:"Quem vai morar na Irlanda e não se enquadra em Young Adult ou Student — uso frequente de Dublin Bus, Go-Ahead, Luas e DART.",
-    rows:[{l:"Short Fare",v:"€1,50"},{l:"TFI 90 Minute",v:"€2,00"},{l:"Teto diário",v:"€6,00"},{l:"Teto semanal",v:"€24,00"},{l:"Mensal Zona 1 (aprox.)",v:"€96"}]},
+    rows:[{l:"Short Fare",v:"€2,00"},{l:"TFI 90 Minute",v:"€2,30"},{l:"Teto diário",v:"€6,90"},{l:"Teto semanal",v:"€27,60"},{l:"4 semanas no teto (aprox.)",v:"€110"}]},
   {id:"young", label:"Young Adult Leap Card", who:"Principalmente pessoas de 19 a 25 anos — não precisa necessariamente estar estudando para se enquadrar.", badge:"Até ~50% de desconto em tarifas participantes",
-    rows:[{l:"Short Fare",v:"€0,75"},{l:"TFI 90 Minute",v:"€1,00"},{l:"Teto diário",v:"€3,00"},{l:"Teto semanal",v:"€12,00"},{l:"Mensal Zona 1 (aprox.)",v:"€48"}]},
+    rows:[{l:"Short Fare",v:"€1,00"},{l:"TFI 90 Minute",v:"€1,15"},{l:"Teto diário",v:"€3,45"},{l:"Teto semanal",v:"€13,80"},{l:"4 semanas no teto (aprox.)",v:"€55"}]},
   {id:"student", label:"Student Leap Card", who:"Separado do Young Adult — pessoas de 19–25 anos normalmente devem primeiro conferir a elegibilidade ao Young Adult, que é mais simples de obter. Fora dessa faixa etária, o Student exige carta da escola confirmando matrícula em curso de pelo menos 25 semanas.",
     rows:[]},
   {id:"visitor", label:"Leap Visitor Card", who:"Ideal para turismo ou os primeiros dias em Dublin — não recarregável, viagens ilimitadas por período fixo.",
-    rows:[{l:"24 horas",v:"€8"},{l:"72 horas",v:"€18"},{l:"7 dias",v:"€24"}]}
+    rows:[{l:"24 horas",v:"€9,20"},{l:"72 horas (preço de 2026)",v:"€18"},{l:"7 dias",v:"€27,60"}]}
 ];
 function renderLeapCards(){
   var wrap = document.getElementById("leapCardsWrap");
@@ -2737,7 +2754,7 @@ function renderLeapCards(){
       (c.badge?'<span class="pill" style="background:var(--accent-soft);color:var(--accent-strong);">'+c.badge+'</span>':'')+
       rows+'</div>';
   }).join("")+
-  '<div class="callout" style="grid-column:1/-1;">Valores de referência para Dublin (Zona 1) — confirme sempre o valor vigente no aplicativo <b>Leap Card</b> (baixe na loja de apps do seu celular) antes de comprar; o site leapcard.ie tem bloqueado o acesso por navegador em alguns casos.'+sourceVerifiedNote(TRANSPORT_VERIFIED_AT)+'</div>';
+  '<div class="callout" style="grid-column:1/-1;">Tarifas de 2027 para Dublin (Zona 1), anunciadas para janeiro. Não encontramos o dia exato da mudança: até lá valem as de 2026 (90 minutos a €2,00 no adulto e €1,00 no Young Adult). Confirme sempre o valor vigente no aplicativo <b>Leap Card</b> (baixe na loja de apps do seu celular) antes de comprar; o site leapcard.ie tem bloqueado o acesso por navegador em alguns casos.'+sourceVerifiedNote(FARES_VERIFIED_AT)+'</div>';
 }
 var TRANSPORT_ROUTES = {
   dublin: {
@@ -2757,12 +2774,12 @@ var TRANSPORT_ROUTES = {
     ],
     fares:[
       {name:"Leap Card comum (recarregável)", detail:"A opção certa pra quem vai morar em Dublin — recarrega crédito conforme precisa. Custa €10 (com algum crédito já incluso). Compre em lojas Spar/Centra/SuperValu, nas máquinas de bilhete das estações, ou peça pelo aplicativo Leap Card — nesse caso chega pelo correio, então peça com antecedência."},
-      {name:"Leap Visitor Card (só estadias curtas)", detail:"Viagens ilimitadas por período fixo em Dublin Bus, Go-Ahead, Luas e DART (Zona Curta): <b>24h €8,00 · 72h €18,00 · 7 dias €24,00</b>. <b>Não vale</b> nos ônibus Aircoach nem Dublin Express do aeroporto. Vendido no Aeroporto de Dublin (loja Wrights no T1, Spar no T2) e em pontos no centro como Trinity College, Estação Connolly e O'Connell Street — ou peça pelo aplicativo Leap Card antes da viagem (não é digital, chega pelo correio)."},
-      {name:"Tarifa Leap 90 minutos (Zona 1)", detail:"€2,00 adulto · €1,00 Young Adult/Student · €0,65 criança — na janela de 90 min você troca de ônibus/Luas/DART sem pagar de novo. É a tarifa que vale pra quase todo mundo morando e estudando dentro de Dublin."},
-      {name:"Ônibus suburbano / Nitelink / Xpresso (Zona 1)", detail:"€2,40 adulto · €1,20 Young Adult/Student."},
-      {name:"Viajando para fora da Zona 1", detail:"Só importa se você sair da área central de Dublin para outra zona (ex: Naas, Maynooth, Wicklow). Trem: Zona 1↔2 €3,90 · ↔3 €6,00 · ↔4 €7,50 (metade do valor para criança/jovem). Ônibus: Zona 1↔2 €3,70 · ↔3 €5,30 · ↔4 €6,30 (metade do valor para criança/jovem). A grande maioria dos intercambistas mora e estuda dentro da Zona 1, sem precisar dessas tarifas."},
-      {name:"Teto diário e semanal", detail:"Pagando com Leap em Dublin Bus, Luas e DART/Commuter (Zona 1), o gasto trava em <b>€6,00/dia e €24,00/semana</b> com o cartão de adulto, e em <b>€3,00/dia e €12,00/semana</b> com o Young Adult e o Student. Depois disso, as viagens do período saem de graça."},
-      {name:"Mudança em janeiro de 2027", detail:"As tarifas de Dublin sobem em média 15% a partir de janeiro de 2027: o 90 minutos de adulto vai de €2,00 para €2,30, e o desconto de 50% do Young Adult e do Student continua. Quem chega em 2027 deve usar valores maiores no orçamento. <a href=\"https://www.rte.ie/news/ireland/2026/0903/1590193-transport-fares/\" target=\"_blank\" rel=\"noopener\">Fonte: RTÉ, 03/09/2026 ↗</a>"},
+      {name:"Leap Visitor Card (só estadias curtas)", detail:"Viagens ilimitadas por período fixo em Dublin Bus, Go-Ahead, Luas e DART (Zona Curta): <b>24h €9,20 · 7 dias €27,60</b> em 2027. O de 72h custava €18,00 em 2026 e não encontramos o novo preço. <b>Não vale</b> nos ônibus Aircoach nem Dublin Express do aeroporto. Vendido no Aeroporto de Dublin (loja Wrights no T1, Spar no T2) e em pontos no centro como Trinity College, Estação Connolly e O'Connell Street — ou peça pelo aplicativo Leap Card antes da viagem (não é digital, chega pelo correio)."},
+      {name:"Tarifa Leap 90 minutos (Zona 1)", detail:"€2,30 adulto · €1,15 Young Adult/Student · €0,75 criança em 2027 — na janela de 90 min você troca de ônibus/Luas/DART sem pagar de novo. É a tarifa que vale pra quase todo mundo morando e estudando dentro de Dublin."},
+      {name:"Ônibus suburbano / Nitelink / Xpresso (Zona 1)", detail:"€2,75 adulto em 2027 (era €2,40), com metade do preço para Young Adult/Student."},
+      {name:"Viajando para fora da Zona 1", detail:"Valores de 2026, que em 2027 sobem em geral cerca de 15%. Só importa se você sair da área central de Dublin para outra zona (ex: Naas, Maynooth, Wicklow). Trem: Zona 1↔2 €3,90 · ↔3 €6,00 · ↔4 €7,50 (metade do valor para criança/jovem). Ônibus: Zona 1↔2 €3,70 · ↔3 €5,30 · ↔4 €6,30 (metade do valor para criança/jovem). A grande maioria dos intercambistas mora e estuda dentro da Zona 1, sem precisar dessas tarifas."},
+      {name:"Teto diário e semanal", detail:"Pagando com Leap em Dublin Bus, Luas e DART/Commuter (Zona 1), o gasto trava em <b>€6,90/dia e €27,60/semana</b> com o cartão de adulto, e em <b>€3,45/dia e €13,80/semana</b> com o Young Adult e o Student. Depois disso, as viagens do período saem de graça."},
+      {name:"Mudança em janeiro de 2027", detail:"As tarifas sobem em média 15%, e os valores acima já são os novos, salvo onde está escrito 2026. O 90 minutos de adulto passa de €2,00 para €2,30 e o desconto de 50% do Young Adult e do Student continua. A mudança foi anunciada para janeiro, sem dia exato confirmado. <a href=\"https://www.nationaltransport.ie/wp-content/uploads/2026/09/NTA-FARES-DETERMINATION-2026.pdf\" target=\"_blank\" rel=\"noopener\">Fonte: NTA, determinação de tarifas ↗</a>"},
       {name:"Leap Student", detail:"50% de desconto — precisa da carta da escola confirmando matrícula em curso de ao menos 25 semanas para liberar o cartão."}
     ],
     lines:[
@@ -2791,7 +2808,7 @@ var TRANSPORT_ROUTES = {
     photo:"https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ed/Buses_in_Cork_at_the_bus_station_%28Bus_Eireann%29.jpg/960px-Buses_in_Cork_at_the_bus_station_%28Bus_Eireann%29.jpg",
     photoCredit:{name:"JoachimKohler-HB", license:"CC BY-SA 4.0", url:"https://commons.wikimedia.org/wiki/File:Buses_in_Cork_at_the_bus_station_(Bus_Eireann).jpg"},
     network:"Rede de ônibus urbanos (Bus Éireann) — Cork não tem Luas nem DART.",
-    card:"Leap Card também funciona nos ônibus de Cork.",
+    card:"Leap Card também funciona nos ônibus de Cork. A viagem custa €1,70 no adulto e €0,85 no Young Adult/Student, com teto de €5,10 por dia e €20,40 por semana no adulto (metade disso no Young Adult/Student). O aumento de 2027 não muda esses valores.",
     airport:[
       {name:"Bus Éireann — Cork Airport ↔ centro (Kent Station)", detail:"Rota regular ligando o aeroporto ao centro de Cork e à estação de trem (Kent Station). Aceita Leap Card — confirme o número da linha e a tarifa vigente no site oficial antes de embarcar."},
       {name:"Táxi / FreeNow", detail:"Mais caro, mas direto — útil se chegar de madrugada ou com muita bagagem."}
@@ -2855,7 +2872,7 @@ function renderTransportGallery(){
 var TRANSPORT_OVERNIGHT_DUBLIN = {
   intro:"Fora do horário normal, a rede encolhe bastante — vale planejar com antecedência quando o compromisso terminar tarde.",
   items:[
-    {name:"Nitelink", detail:"Serviço noturno que complementa parte da rede em determinados dias/horários (normalmente noites de sexta e sábado). Referência de tarifa: ~€2,40 com Leap, ~€3,10 em dinheiro — confirme dias, horários e rotas vigentes antes de contar com ele."},
+    {name:"Nitelink", detail:"Serviço noturno que complementa parte da rede em determinados dias/horários (normalmente noites de sexta e sábado). Tarifa de 2027: €2,75 com Leap, €3,60 em dinheiro — confirme dias, horários e rotas vigentes antes de contar com ele."},
     {name:"Algumas linhas Dublin Bus 24h", detail:"Um pequeno número de linhas urbanas opera de madrugada em parte do trajeto — confira no TFI Live se a sua rota específica está entre elas antes de contar com isso no retorno."},
     {name:"Táxi / FreeNow", detail:"A alternativa mais confiável de madrugada quando não há ônibus/Luas/DART operando — vale reservar o valor no orçamento se seus horários envolverem chegadas ou saídas noturnas com frequência."}
   ],
@@ -2953,7 +2970,7 @@ function renderTransportRoutes(){
     '<iframe src="'+mapEmbed+'" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>'+
     '</div>'+
     '</div>'+
-    '<p class="source-note">Rotas, tarifas e apps pesquisados em set/2026 — preços de ônibus expresso variam entre fontes, confirme sempre no site oficial antes de comprar.</p>';
+    '<p class="source-note">Tarifas do Leap Card atualizadas em dez/2026; rotas e apps pesquisados em set/2026 — preços de ônibus expresso variam entre fontes, confirme sempre no site oficial antes de comprar.</p>';
   document.getElementById("transportRoutesWrap").innerHTML = html;
   wireRevealToggles("transportRoutesWrap");
 }
@@ -3145,8 +3162,9 @@ function renderMoneyTips(){
 }
 
 /* ---------- orçamento ---------- */
-var BUDGET_DEFAULTS = {wage:14.15, hoursWeek:20, weeksMonth:4.33, rent:900, phone:20, transport:80, groceries:200, englishCourse:0, insurance:0, gym:0, leisure:0, other:0};
-var WAGE_PRESETS = [{v:14.15,l:"Salário mínimo (€14,15)"},{v:15,l:"€15"},{v:16,l:"€16"},{v:18,l:"€18"}];
+/* transport: 40 viagens por mes x €2,30 (90 minutos, adulto, 2027) */
+var BUDGET_DEFAULTS = {wage:14.94, hoursWeek:20, weeksMonth:4.33, rent:900, phone:20, transport:92, groceries:200, englishCourse:0, insurance:0, gym:0, leisure:0, other:0};
+var WAGE_PRESETS = [{v:14.94,l:"Salário mínimo (€14,94)"},{v:15.5,l:"€15,50"},{v:16,l:"€16"},{v:18,l:"€18"}];
 var EXPENSE_KEYS = ["rent","phone","transport","groceries","englishCourse","insurance","gym","leisure","other"];
 function getBudget(){ return Object.assign({}, BUDGET_DEFAULTS, ls("budget")||{}); }
 function sumExpenses(b){ return EXPENSE_KEYS.reduce(function(sum,k){ return sum+(b[k]||0); }, 0); }
@@ -3154,23 +3172,23 @@ function setBudgetField(key, val){ var b = getBudget(); b[key] = val; ls("budget
 /* Regras fiscais irlandesas usadas na estimativa de PAYE + USC + PRSI.
    Estrutura pensada pra ser facil de atualizar ano a ano sem mexer na
    formula de calculo — so trocar os valores/fontes/datas aqui. */
-var TAX_CONFIG_2026 = {
-  year: 2026,
+var TAX_CONFIG = {
+  year: 2027,
   paye: {
-    cutoffYear: 44000, creditYear: 4000, rateLow: 0.20, rateHigh: 0.40,
+    cutoffYear: 46500, creditYear: 4250, rateLow: 0.20, rateHigh: 0.40,
     source: "Revenue — Calculating your Income Tax", sourceUrl: "https://www.revenue.ie/en/jobs-and-pensions/calculating-your-income-tax/index.aspx",
-    verifiedAt: "2026-09-08"
+    verifiedAt: "2026-12-28"
   },
   usc: {
-    exemptYear: 13000, band1: 12012, band2: 28700, band3: 70044,
+    exemptYear: 13000, band1: 12012, band2: 30300, band3: 70044,
     rate1: 0.005, rate2: 0.02, rate3: 0.03, rate4: 0.08,
     source: "Revenue — USC", sourceUrl: "https://www.revenue.ie/en/jobs-and-pensions/usc/index.aspx",
-    verifiedAt: "2026-09-08"
+    verifiedAt: "2026-12-28"
   },
   prsi: {
-    exemptWeek: 352, rateBefore: 0.042, rateAfter: 0.0435, rateChangeDate: "2026-10-01",
+    exemptWeek: 352, rateBefore: 0.0435, rateAfter: 0.045, rateChangeDate: "2027-10-01",
     source: "gov.ie — PRSI Class A rates", sourceUrl: "https://www.gov.ie/en/department-of-social-protection/publications/prsi-class-a-rates/",
-    verifiedAt: "2026-09-08"
+    verifiedAt: "2026-12-28"
   }
 };
 /* Estimativa de PAYE + USC + PRSI (pessoa solteira, PAYE, sem filhos/outra
@@ -3178,7 +3196,7 @@ var TAX_CONFIG_2026 = {
    substitui o Revenue. Baseado sempre em 52 semanas/ano (padrao fiscal),
    independente do campo "Semanas por mes". */
 function calcIrishTax(wage, hoursWeek){
-  var cfg = TAX_CONFIG_2026;
+  var cfg = TAX_CONFIG;
   var grossWeek = wage*hoursWeek;
   var grossYear = grossWeek*52;
   var payeBeforeCredit = grossYear<=cfg.paye.cutoffYear ? grossYear*cfg.paye.rateLow : cfg.paye.cutoffYear*cfg.paye.rateLow + (grossYear-cfg.paye.cutoffYear)*cfg.paye.rateHigh;
@@ -3211,12 +3229,12 @@ function renderTaxLine(){
     '<div class="summary-row big"><span class="lbl">Total de descontos</span><span class="val">'+fmtEur(t.totalMonth)+brlSub(t.totalMonth)+'</span></div>'+
     '<button class="btn-ghost btn" id="taxInfoToggle" type="button" style="width:auto;padding:5px 10px;font-size:12.5px;margin-top:8px;gap:6px;"><svg viewBox="0 0 16 16" fill="none" width="13" height="13"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.4"/><path d="M8 7.2v4.1M8 5.1v.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>Como calcula?</button>'+
     '<div id="taxInfoWrap" hidden style="margin-top:8px;font-size:12.6px;color:var(--muted);">'+
-    '<p style="margin:0 0 8px;"><strong>PAYE:</strong> 20% até € 44.000/ano, 40% acima, menos € 4.000/ano de créditos fiscais padrão (com 20h/semana no mínimo, o crédito costuma zerar o PAYE).</p>'+
-    '<p style="margin:0 0 8px;"><strong>USC:</strong> isento até € 13.000/ano; acima disso, 0,5% até € 12.012, 2% até € 28.700, 3% até € 70.044, 8% acima.</p>'+
-    '<p style="margin:0;"><strong>PRSI (Classe A):</strong> isento até € 352/semana; acima disso, 4,20% (até 30/09/2026) ou 4,35% (a partir de 01/10/2026).</p>'+
+    '<p style="margin:0 0 8px;"><strong>PAYE:</strong> 20% até € 46.500/ano, 40% acima, menos € 4.250/ano de créditos fiscais padrão (com 20h/semana no mínimo, o crédito costuma zerar o PAYE).</p>'+
+    '<p style="margin:0 0 8px;"><strong>USC:</strong> isento até € 13.000/ano; acima disso, 0,5% até € 12.012, 2% até € 30.300, 3% até € 70.044, 8% acima.</p>'+
+    '<p style="margin:0;"><strong>PRSI (Classe A):</strong> isento até € 352/semana; acima disso, 4,35% (até 30/09/2027) ou 4,50% (a partir de 01/10/2027).</p>'+
     '</div>'+
-    '<p class="source-note" style="margin-top:10px;">Referência fiscal: <strong>'+TAX_CONFIG_2026.year+'</strong> (pessoa solteira, sem filhos nem outra renda). É uma estimativa para planejamento e não substitui o Revenue. <a href="'+TAX_CONFIG_2026.paye.sourceUrl+'" target="_blank" rel="noopener">Tabelas</a> · <a href="'+TAX_CONFIG_2026.usc.sourceUrl+'" target="_blank" rel="noopener">USC</a> · <a href="'+TAX_CONFIG_2026.prsi.sourceUrl+'" target="_blank" rel="noopener">PRSI</a> · <a href="https://www.ros.ie/myaccount-web/sign_in.html" target="_blank" rel="noopener">Revenue myAccount ↗</a></p>'+
-    sourceVerifiedNote(oldestVerifiedAt([TAX_CONFIG_2026.paye,TAX_CONFIG_2026.usc,TAX_CONFIG_2026.prsi]));
+    '<p class="source-note" style="margin-top:10px;">Referência fiscal: <strong>'+TAX_CONFIG.year+'</strong> (pessoa solteira, sem filhos nem outra renda). É uma estimativa para planejamento e não substitui o Revenue. <a href="https://www.gov.ie/en/department-of-public-expenditure-infrastructure-public-service-reform-and-digitalisation/publications/your-guide-to-budget-2027/" target="_blank" rel="noopener">Orçamento 2027</a> · <a href="'+TAX_CONFIG.paye.sourceUrl+'" target="_blank" rel="noopener">Tabelas</a> · <a href="'+TAX_CONFIG.usc.sourceUrl+'" target="_blank" rel="noopener">USC</a> · <a href="'+TAX_CONFIG.prsi.sourceUrl+'" target="_blank" rel="noopener">PRSI</a> · <a href="https://www.ros.ie/myaccount-web/sign_in.html" target="_blank" rel="noopener">Revenue myAccount ↗</a></p>'+
+    sourceVerifiedNote(oldestVerifiedAt([TAX_CONFIG.paye,TAX_CONFIG.usc,TAX_CONFIG.prsi]));
   document.getElementById("taxInfoToggle").addEventListener("click", function(){
     var wrap = document.getElementById("taxInfoWrap");
     wrap.hidden = !wrap.hidden;
@@ -3286,7 +3304,7 @@ var GASTOS_INICIAIS_CENARIOS = {
     {item:"Depósito de aluguel (1 mês)", v:[600,900,1200]},
     {item:"Primeiro aluguel (1 mês)", v:[600,900,1200]},
     {item:"Alimentação (1 mês)", v:[150,250,350]},
-    {item:"Transporte (1 mês)", v:[60,80,120]},
+    {item:"Transporte (1 mês)", v:[70,92,140]},
     {item:"Celular/eSIM (1 mês)", v:[15,25,40]},
     {item:"Documentação (IRP €300 + fotos/cópias)", v:[320,350,400]},
     {item:"Reserva de emergência", v:[500,1000,2000]}
@@ -3595,7 +3613,7 @@ var TOURIST_BUDGET = [
   {label:"Mochilão (hostel)", value:"~€90–100/dia", note:"Cama em hostel, alimentação simples e transporte local."},
   {label:"Conforto médio (hotel)", value:"~€120+/dia", note:"Hotel simples e refeições em restaurantes."},
   {label:"Alimentação", value:"~€60/dia", note:"Café da manhã, almoço, jantar e água por pessoa."},
-  {label:"Transporte urbano", value:"~€1,90/trecho", note:"Tarifa média de ônibus/Luas em Dublin."},
+  {label:"Transporte urbano", value:"€2,30/trecho", note:"Bilhete de 90 minutos em ônibus, Luas ou DART, com Leap Card de adulto (2027)."},
   {label:"Viagem de 10 dias", value:"~€1.400 no total", note:"Estimativa com conforto mínimo — varia conforme época e hospedagem."}
 ];
 function renderTouristBudget(){
@@ -3853,7 +3871,7 @@ function renderTourismPasses(){
   document.getElementById("heritageSites").addEventListener("input", updateHeritage);
   document.getElementById("heritagePrice").addEventListener("input", updateHeritage);
   updateHeritage();
-  wrap.insertAdjacentHTML("beforeend", officialSourceHtml(HERITAGE_CARD.sourceUrl, TOURISM_VERIFIED_AT));
+  wrap.insertAdjacentHTML("beforeend", officialSourceHtml(HERITAGE_CARD.sourceUrl, "2026-12-28"));
 }
 var TOURISM_CHECKLIST = [
   {id:"passaporte-tur", label:"Passaporte válido (mín. 6 meses após a viagem)"},

@@ -191,8 +191,8 @@ function renderStayRooms(){
 BRIDGES.push(renderStayRooms);
 
 /* ---------- Transporte: qual Leap Card comprar (um fluxo só) ---------- */
-var LEAP_RATES = {adult:{fare:2.00, day:6.00, week:24.00}, young:{fare:1.00, day:3.00, week:12.00}, student:{fare:1.00, day:3.00, week:12.00}};
-var LEAP_2027_NOTE = 'Em janeiro de 2027 as tarifas sobem em média 15%: o 90 minutos de adulto vai de €2,00 para €2,30, e o desconto de 50% do Young Adult e do Student continua. <a href="https://www.rte.ie/news/ireland/2026/0903/1590193-transport-fares/" target="_blank" rel="noopener">Fonte: RTÉ, 03/09/2026 ↗</a>';
+var LEAP_RATES = {adult:{fare:2.30, day:6.90, week:27.60}, young:{fare:1.15, day:3.45, week:13.80}, student:{fare:1.15, day:3.45, week:13.80}};
+var LEAP_2027_NOTE = 'São em média 15% maiores que os de 2026 e foram anunciados para janeiro, sem dia exato confirmado. O desconto de 50% do Young Adult e do Student continua. <a href="https://www.nationaltransport.ie/wp-content/uploads/2026/09/NTA-FARES-DETERMINATION-2026.pdf" target="_blank" rel="noopener">Fonte: NTA ↗</a>';
 function leapAnswers(){ return Object.assign({age:"", enrolled:"", stay:""}, ls("leapAdvisor")||{}); }
 function leapRecommend(a){
   if(!a.age || !a.stay) return null;
@@ -207,7 +207,7 @@ function leapResultHtml(id, a){
   var youngRows = leapCardById("young").rows;
   var cards = {
     visitor:{label:"Leap Visitor Card", why:"Você fica poucos dias. É um cartão de viagens ilimitadas por período fixo, sem recarga, ideal para turismo ou os primeiros dias. Não vale nos ônibus expressos do aeroporto.", rows:leapCardById("visitor").rows},
-    child:{label:"Leap Card de criança (5 a 18 anos)", why:"Até os 18 anos existe tarifa reduzida, a mais barata de todas.", rows:[{l:"TFI 90 Minute",v:"€0,65"}]},
+    child:{label:"Leap Card de criança (5 a 18 anos)", why:"Até os 18 anos existe tarifa reduzida, a mais barata de todas.", rows:[{l:"TFI 90 Minute",v:"€0,75"},{l:"Teto diário",v:"€2,25"},{l:"Teto semanal",v:"€9,00"}]},
     young:{label:"Young Adult Leap Card", why:leapCardById("young").who, rows:youngRows},
     student:{label:"Student Leap Card", why:"Você tem 26 anos ou mais e está matriculado em curso de pelo menos 25 semanas, então pode pedir o Student, com 50% de desconto. Precisa da carta da escola.", rows:youngRows},
     adult:{label:"Adult Leap Card", why:leapCardById("adult").who+" Se você tiver carta de matrícula em curso de pelo menos 25 semanas, o Student sai pela metade do preço: confira a resposta acima.", rows:leapCardById("adult").rows}
@@ -215,7 +215,7 @@ function leapResultHtml(id, a){
   var c = cards[id];
   return '<div class="la-result"><span class="eyebrow">Recomendação informativa</span><h4>'+c.label+'</h4><p>'+c.why+'</p>'+
     '<div class="tablewrap tablewrap-narrow"><table><tbody>'+c.rows.map(function(r){ return '<tr><td>'+r.l+'</td><td class="num tabular">'+r.v+'</td></tr>'; }).join("")+'</tbody></table></div>'+
-    '<p class="la-note">Valores de 2026 para Dublin (Zona 1). '+LEAP_2027_NOTE+'</p>'+
+    '<p class="la-note">Valores de 2027 para Dublin (Zona 1). '+LEAP_2027_NOTE+'</p>'+
     '<p class="la-note">Antes de comprar, confirme as regras e o valor vigente no aplicativo Leap Card. Young Adult e Student exigem cadastro e comprovação.</p></div>';
 }
 function renderLeapAdvisor(){
